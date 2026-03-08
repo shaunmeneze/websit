@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heritage Explorer — Enhanced Authentication</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    :root {
+      --primary: #2d3e50;
+      --secondary: #2d89ef;
+      --accent: #e74c3c;
+      --light: #f4f4f9;
+      --dark: #2c3e50;
+      --success: #27ae60;
+      --warning: #f39c12;
+      --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      --transition: all 0.3s ease;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--light);
+      color: #333;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 15px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow);
+    }
+
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo i { font-size: 24px; }
+
+    .nav-links { display: flex; gap: 20px; }
+    .nav-links a { color: #fff; text-decoration: none; padding: 8px 15px; border-radius: 5px; transition: var(--transition); }
+    .nav-links a:hover, .nav-links a.active { background: rgba(255, 255, 255, 0.1); }
+
+    .user-controls { display: flex; align-items: center; gap: 15px; }
+
+    .container {
+      max-width: 1200px;
+      margin: 30px auto;
+      background: #fff;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s forwards;
+      flex: 1;
+    }
+
+    .auth-container {
+      max-width: 450px;
+      margin: 40px auto;
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s forwards;
+    }
+
+    h2 { text-align: center; margin-bottom: 25px; color: var(--primary); position: relative; padding-bottom: 10px; }
+    h2:after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 80px; height: 3px; background: var(--secondary); }
+
+    .form-group { margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--dark); }
+    input, select, button, textarea { width: 100%; padding: 12px 15px; margin: 8px 0; border: 1px solid #ddd; border-radius: 5px; font-family: inherit; font-size: 16px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(45, 137, 239, 0.2); }
+
+    button { background: var(--secondary); color: white; border: none; cursor: pointer; transition: var(--transition); font-weight: 600; }
+    button:hover { background: #1b5fbd; transform: translateY(-2px); }
+    button.secondary { background: #95a5a6; }
+    button.secondary:hover { background: #7f8c8d; }
+    button.accent { background: var(--accent); }
+    button.accent:hover { background: #c0392b; }
+
+    .hidden { display: none; }
+
+    .container, .hero, .auth-container { transition: opacity 0.35s ease, transform 0.35s ease; }
+    .is-hidden { opacity: 0 !important; transform: translateY(20px) !important; pointer-events: none; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; margin-top: 20px; }
+
+    .place-card { border: 1px solid #eee; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); transition: var(--transition); opacity: 0; transform: translateY(20px); animation: fadeInUp 0.8s forwards; }
+    .place-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }
+
+    .place-image { height: 200px; overflow: hidden; }
+    .place-image img { width: 100%; height: 100%; object-fit: cover; transition: var(--transition); }
+    .place-card:hover .place-image img { transform: scale(1.05); }
+
+    .place-content { padding: 20px; }
+    .place-content h3 { margin-bottom: 10px; color: var(--primary); }
+    .place-content p { color: #666; margin-bottom: 15px; line-height: 1.5; }
+
+    .search-box { display: flex; margin-bottom: 25px; position: relative; }
+    .search-box input { padding-left: 45px; }
+    .search-box i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #999; }
+
+    .booking-summary { background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    .booking-card { background: #f8f9fa; border-radius: 8px; padding: 20px; margin-bottom: 20px; border-left: 4px solid var(--secondary); }
+    .booking-card h4 { margin-bottom: 10px; color: var(--primary); }
+    .booking-image { max-width: 200px; margin-top: 15px; border-radius: 8px; }
+
+    .tabs { display: flex; margin-bottom: 25px; border-bottom: 1px solid #ddd; }
+    .tab { padding: 12px 25px; cursor: pointer; transition: var(--transition); border-bottom: 3px solid transparent; }
+    .tab.active { border-bottom: 3px solid var(--secondary); color: var(--secondary); font-weight: 600; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .notification { position: fixed; top: 20px; right: 20px; padding: 15px 20px; border-radius: 5px; color: white; z-index: 1000; opacity: 0; transform: translateX(100px); transition: var(--transition); }
+    .notification.success { background: var(--success); }
+    .notification.error { background: var(--accent); }
+    .notification.show { opacity: 1; transform: translateX(0); }
+
+    .hero { background: linear-gradient(rgba(45, 62, 80, 0.8), rgba(45, 62, 80, 0.8)), url('https://images.unsplash.com/photo-1523531294919-4bcd7c65e216?auto=format&fit=crop&w=1800&q=80'); background-size: cover; background-position: center; color: white; padding: 60px 20px; text-align: center; }
+    .hero h1 { font-size: 2.2rem; margin-bottom: 15px; }
+    .hero p { font-size: 1.05rem; max-width: 800px; margin: 0 auto 24px; line-height: 1.6; }
+    .btn-hero { display: inline-block; background: var(--secondary); color: white; padding: 12px 30px; border-radius: 30px; text-decoration: none; font-weight: 600; transition: var(--transition); }
+    .btn-hero:hover { background: #1b5fbd; transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); }
+
+    footer { background: var(--dark); color: white; text-align: center; padding: 30px 0; margin-top: 50px; }
+
+    .auth-tabs { display: flex; margin-bottom: 25px; }
+    .auth-tab { flex: 1; text-align: center; padding: 15px; cursor: pointer; border-bottom: 3px solid transparent; transition: var(--transition); }
+    .auth-tab.active { border-bottom: 3px solid var(--secondary); color: var(--secondary); font-weight: 600; }
+
+    .logout-container { text-align: center; padding: 40px; }
+    .logout-icon { font-size: 64px; color: var(--primary); margin-bottom: 20px; }
+
+    .password-toggle { position: relative; }
+    .password-toggle i { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #999; }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px);} to { opacity: 1; transform: translateY(0);} }
+
+    @media (max-width: 768px) {
+      header { flex-direction: column; padding: 15px; }
+      .nav-links { margin: 15px 0; flex-wrap: wrap; justify-content: center; }
+      .user-controls { flex-direction: column; width: 100%; }
+      .user-controls button { width: 100%; margin: 5px 0; }
+      .grid { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 1.8rem; }
+      .hero p { font-size: 0.98rem; }
+      .auth-container { margin: 20px; padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <i class="fas fa-landmark"></i>
+      <h1>Heritage Explorer</h1>
+    </div>
+
+    <nav class="nav-links">
+      <a href="#" class="nav-link" data-target="hero"><i class="fas fa-home"></i> Home</a>
+      <a href="#" class="nav-link" data-target="placesBox"><i class="fas fa-map-marked-alt"></i> Explore</a>
+      <a href="#" class="nav-link" data-target="profileBox"><i class="fas fa-user"></i> Profile</a>
+      <a href="#" class="nav-link" data-target="about"><i class="fas fa-info-circle"></i> About</a>
+    </nav>
+
+    <div class="user-controls">
+      <div id="welcomeMsg"></div>
+      <button id="loginBtn" onclick="showAuth()"><i class="fas fa-sign-in-alt"></i> Login</button>
+      <button id="logoutBtn" class="hidden" onclick="showLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+  </header>
+
+  <section class="hero" id="hero">
+    <h1>Discover Cultural Heritage Sites</h1>
+    <p>Explore, book, and experience the rich cultural heritage of incredible historical places. Plan your visit and contribute to preserving these treasures for future generations.</p>
+    <a href="#" class="btn-hero" data-target="placesBox">Start Exploring</a>
+  </section>
+
+  <!-- Authentication Container (Register/Login) -->
+  <div class="auth-container hidden" id="authBox">
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="loginTab">Login</div>
+      <div class="auth-tab" id="registerTab">Register</div>
+    </div>
+
+    <!-- Login Form -->
+    <div id="loginForm">
+      <div class="form-group">
+        <label for="loginEmail">Email Address</label>
+        <input type="email" id="loginEmail" placeholder="Enter your email" />
+      </div>
+      <div class="form-group password-toggle">
+        <label for="loginPass">Password</label>
+        <input type="password" id="loginPass" placeholder="Enter your password" />
+        <i class="fas fa-eye" onclick="togglePassword('loginPass')"></i>
+      </div>
+      <button onclick="loginUser()"><i class="fas fa-sign-in-alt"></i> Login</button>
+      <p style="text-align: center; margin-top: 20px;">
+        <a href="#" onclick="showForgotPassword()">Forgot your password?</a>
+      </p>
+    </div>
+
+    <!-- Register Form -->
+    <div id="registerForm" class="hidden">
+      <div class="form-group">
+        <label for="regName">Full Name</label>
+        <input type="text" id="regName" placeholder="Enter your full name" />
+      </div>
+      <div class="form-group">
+        <label for="regEmail">Email Address</label>
+        <input type="email" id="regEmail" placeholder="Enter your email" />
+      </div>
+      <div class="form-group password-toggle">
+        <label for="regPass">Password</label>
+        <input type="password" id="regPass" placeholder="Create a password (min 6 chars)" />
+        <i class="fas fa-eye" onclick="togglePassword('regPass')"></i>
+      </div>
+      <div class="form-group password-toggle">
+        <label for="regPassConfirm">Confirm Password</label>
+        <input type="password" id="regPassConfirm" placeholder="Confirm your password" />
+        <i class="fas fa-eye" onclick="togglePassword('regPassConfirm')"></i>
+      </div>
+      <button onclick="registerUser()"><i class="fas fa-user-plus"></i> Register</button>
+    </div>
+
+    <!-- Forgot Password Form -->
+    <div id="forgotPasswordForm" class="hidden">
+      <div class="form-group">
+        <label for="forgotEmail">Email Address</label>
+        <input type="email" id="forgotEmail" placeholder="Enter your email" />
+      </div>
+      <button onclick="resetPassword()"><i class="fas fa-key"></i> Reset Password</button>
+      <p style="text-align: center; margin-top: 20px;">
+        <a href="#" onclick="showLogin()">Back to Login</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- Logout Container -->
+  <div class="container hidden" id="logoutBox">
+    <div class="logout-container">
+      <i class="fas fa-sign-out-alt logout-icon"></i>
+      <h2>Ready to leave so soon?</h2>
+      <p>We hope you enjoyed exploring heritage sites with us.</p>
+      <p>You can always come back to continue your cultural journey.</p>
+      <div style="display: flex; gap: 15px; justify-content: center; margin-top: 30px;">
+        <button class="secondary" onclick="showSection('placesBox')"><i class="fas fa-arrow-left"></i> Continue Exploring</button>
+        <button class="accent" onclick="logoutUser()"><i class="fas fa-sign-out-alt"></i> Confirm Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Heritage Places Section -->
+  <div class="container hidden" id="placesBox">
+    <h2>Explore Heritage Places</h2>
+    <div class="search-box">
+      <i class="fas fa-search"></i>
+      <input type="text" id="searchInput" placeholder="Search for a heritage place..." onkeyup="filterPlaces()" />
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-category="all">All Places</div>
+      <div class="tab" data-category="north">North India</div>
+      <div class="tab" data-category="south">South India</div>
+      <div class="tab" data-category="popular">Most Popular</div>
+    </div>
+
+    <div id="placesList" class="grid"></div>
+  </div>
+
+  <!-- Booking Section -->
+  <div class="container hidden" id="bookingBox">
+    <h2>Plan Your Visit</h2>
+
+    <div class="booking-summary">
+      <h3 id="placeInfo"></h3>
+      <p id="placeDescription"></p>
+    </div>
+
+    <div class="form-group">
+      <label for="visitDate">Select Date</label>
+      <input type="date" id="visitDate" min="" />
+    </div>
+
+    <div class="form-group">
+      <label for="visitTime">Select Time Slot</label>
+      <select id="visitTime">
+        <option value="09:00">09:00 AM</option>
+        <option value="11:00">11:00 AM</option>
+        <option value="13:00">01:00 PM</option>
+        <option value="15:00">03:00 PM</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="fee">Entry Fee</label>
+      <select id="fee">
+        <option value="0">Free (Children below 5)</option>
+        <option value="50">Rs. 50 (Children 5-12)</option>
+        <option value="100" selected>Rs. 100 (Adults)</option>
+        <option value="250">Rs. 250 (Foreign Tourists)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="userPhoto">Upload Your Photo (Optional)</label>
+      <input type="file" id="userPhoto" accept="image/*" />
+    </div>
+
+    <div class="form-group">
+      <label for="userFeedback">Your Feedback (Optional)</label>
+      <textarea id="userFeedback" placeholder="Share your expectations or experiences..."></textarea>
+    </div>
+
+    <button onclick="bookVisit()"><i class="fas fa-ticket-alt"></i> Confirm Booking</button>
+    <button class="secondary" onclick="showSection('placesBox')" style="margin-top: 10px;"><i class="fas fa-arrow-left"></i> Back to Places</button>
+
+    <div id="bookingResult" style="margin-top: 20px;"></div>
+  </div>
+
+  <!-- Profile Section -->
+  <div class="container hidden" id="profileBox">
+    <h2>User Profile</h2>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="profile">Profile Info</div>
+      <div class="tab" data-tab="bookings">My Bookings</div>
+      <div class="tab" data-tab="preferences">Preferences</div>
+    </div>
+
+    <div class="tab-content active" id="profileTab">
+      <div class="form-group"><label>Name</label><input type="text" id="profileName" /></div>
+      <div class="form-group"><label>Email</label><input type="email" id="profileEmail" disabled /></div>
+      <div class="form-group password-toggle">
+        <label>Change Password</label>
+        <input type="password" id="profilePass" placeholder="Leave blank to keep same" />
+        <i class="fas fa-eye" onclick="togglePassword('profilePass')"></i>
+      </div>
+      <p><b>Member Since:</b> <span id="memberSince"></span></p>
+      <button onclick="saveProfile()" style="margin-top: 10px;"><i class="fas fa-save"></i> Save Changes</button>
+    </div>
+
+    <div class="tab-content" id="bookingsTab">
+      <h3>Your Bookings & Feedback</h3>
+      <div id="userBookings"></div>
+    </div>
+
+    <div class="tab-content" id="preferencesTab">
+      <h3>Notification Preferences</h3>
+      <div class="form-group">
+        <label><input type="checkbox" id="emailNotifications" checked /> Email Notifications</label>
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" id="newsletter" checked /> Monthly Newsletter</label>
+      </div>
+      <button onclick="savePreferences()"><i class="fas fa-save"></i> Save Preferences</button>
+    </div>
+  </div>
+
+  <!-- About Section -->
+  <div class="container hidden" id="about">
+    <h2>About Heritage Explorer</h2>
+    <p>Heritage Explorer is dedicated to promoting cultural heritage tourism and preservation. Our platform helps visitors discover, plan, and book visits to historical sites while contributing to their maintenance through tourism.</p>
+
+    <h3>Our Mission</h3>
+    <p>We believe in preserving cultural heritage for future generations while making it accessible to everyone. Through responsible tourism, we help generate funds for the maintenance and preservation of these invaluable sites.</p>
+
+    <h3>Contact Us</h3>
+    <p>Email: info@heritageexplorer.com<br />Phone: +91 9876543210</p>
+  </div>
+
+  <footer>
+    <p>&copy; 2025 Heritage Explorer. All rights reserved.</p>
+    <p>Preserving cultural heritage through responsible tourism.</p>
+  </footer>
+
+  <div class="notification" id="notification"></div>
+
+  <script>
+    // --- Enhanced heritage places data with stable IDs ---
+    const heritagePlaces = [
+      { id: 1, name: "Taj Mahal", desc: "A UNESCO World Heritage site in Agra, symbol of love built by Mughal Emperor Shah Jahan.", img: "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=800&q=80", category: ["north", "popular"], bestTime: "October to February" },
+      { id: 2, name: "Hampi", desc: "Ruins of the magnificent Vijayanagara Empire in Karnataka, a UNESCO World Heritage Site.", img: "https://encrypted-tbn2.gstatic.com/licensed-image?q=tbn:ANd9GcSkrEg2Xv0azC4PICjl8Ol9BtlXiYtTcDsLqLb4Kx1zUDHTEIVNcZapMSTjK_s5psjuy8vhc3-okVHtWLeoMJgUXOZiJz-ZH025U44HRA", category: ["south", "popular"], bestTime: "October to February" },
+      { id: 3, name: "Qutub Minar", desc: "Tallest brick minaret in Delhi, built in 1193 by Qutb-ud-din Aibak.", img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Qutb_Minar_2022.jpg/800px-Qutb_Minar_2022.jpg", category: ["north"], bestTime: "October to March" },
+      { id: 4, name: "Mysore Palace", desc: "Royal residence of Wadiyar dynasty in Karnataka, known for its Indo-Saracenic architecture.", img: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Mysore_Palace_Morning.jpg/500px-Mysore_Palace_Morning.jpg", category: ["south"], bestTime: "July to March" },
+      { id: 5, name: "Khajuraho Temples", desc: "Group of Hindu and Jain temples in Madhya Pradesh, famous for nagara-style architecture and sculptures.", img: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/1_Khajuraho.jpg/500px-1_Khajuraho.jpg", category: ["north"], bestTime: "October to February" },
+      { id: 6, name: "Ajanta Caves", desc: "Ancient Buddhist rock-cut cave monuments in Maharashtra with paintings and sculptures.", img: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Ajanta_%2863%29.jpg/500px-Ajanta_%2863%29.jpg", category: ["south", "popular"], bestTime: "June to March" }
+    ];
+
+    // ---- Local storage helpers ----
+    function saveUsers(users) { localStorage.setItem("users", JSON.stringify(users)); }
+    function getUsers() { return JSON.parse(localStorage.getItem("users")) || []; }
+    function getActiveEmail() { return localStorage.getItem("activeUser") || null; }
+    function isAuthenticated() { return !!getActiveEmail(); }
+
+    // ---- App init ----
+    function initApp() {
+      if (!localStorage.getItem("users")) saveUsers([]);
+
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("visitDate").min = today;
+
+      setupNavigation();
+      setupTabs();
+      setupAuthTabs();
+
+      const activeEmail = getActiveEmail();
+      if (activeEmail) {
+        const user = getUsers().find((u) => u.email === activeEmail);
+        if (user) applyUserToUI(user);
+        showSection("placesBox");
+      } else {
+        showSection("hero");
+      }
+    }
+
+    // ---- Navigation & tabs ----
+    function setupNavigation() {
+      const navLinks = document.querySelectorAll(".nav-link");
+      navLinks.forEach((link) => {
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          const target = link.getAttribute("data-target");
+          if (["profileBox"].includes(target) && !isAuthenticated()) {
+            showNotification("Please login to access your profile.", "error");
+            showAuth();
+            return;
+          }
+          showSection(target);
+          navLinks.forEach((l) => l.classList.remove("active"));
+          link.classList.add("active");
+          if (target === "placesBox") renderPlaces(heritagePlaces);
+        });
+      });
+
+      document.querySelectorAll(".btn-hero").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          if (!isAuthenticated()) {
+            showAuth();
+            showNotification("Please login to explore places.", "error");
+          } else {
+            showSection("placesBox");
+            renderPlaces(heritagePlaces);
+          }
+        });
+      });
+    }
+
+    function setupTabs() {
+      const categoryTabs = document.querySelectorAll("[data-category]");
+      categoryTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const category = tab.getAttribute("data-category");
+          const filtered = category === "all" ? heritagePlaces : heritagePlaces.filter((p) => p.category.includes(category));
+          renderPlaces(filtered);
+          categoryTabs.forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+        });
+      });
+
+      const profileTabs = document.querySelectorAll("[data-tab]");
+      profileTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const tabId = tab.getAttribute("data-tab");
+          document.querySelectorAll(".tab-content").forEach((content) => content.classList.remove("active"));
+          document.getElementById(tabId + "Tab").classList.add("active");
+          profileTabs.forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+        });
+      });
+    }
+
+    function setupAuthTabs() {
+      document.getElementById("loginTab").addEventListener("click", () => {
+        showLogin();
+      });
+      
+      document.getElementById("registerTab").addEventListener("click", () => {
+        showRegister();
+      });
+    }
+
+    // ---- Section switching ----
+    function showSection(sectionId) {
+      const sections = document.querySelectorAll(".container, .hero, .auth-container");
+      sections.forEach((el) => el.classList.add("hidden"));
+      const el = document.getElementById(sectionId);
+      if (el) el.classList.remove("hidden");
+      if (sectionId === "placesBox") renderPlaces(heritagePlaces);
+    }
+
+    function showAuth() {
+      showSection("authBox");
+      showLogin();
+    }
+
+    function showLogout() {
+      showSection("logoutBox");
+    }
+
+    function showLogin() {
+      document.getElementById("loginForm").classList.remove("hidden");
+      document.getElementById("registerForm").classList.add("hidden");
+      document.getElementById("forgotPasswordForm").classList.add("hidden");
+      document.getElementById("loginTab").classList.add("active");
+      document.getElementById("registerTab").classList.remove("active");
+    }
+
+    function showRegister() {
+      document.getElementById("loginForm").classList.add("hidden");
+      document.getElementById("registerForm").classList.remove("hidden");
+      document.getElementById("forgotPasswordForm").classList.add("hidden");
+      document.getElementById("loginTab").classList.remove("active");
+      document.getElementById("registerTab").classList.add("active");
+    }
+
+    function showForgotPassword() {
+      document.getElementById("loginForm").classList.add("hidden");
+      document.getElementById("registerForm").classList.add("hidden");
+      document.getElementById("forgotPasswordForm").classList.remove("hidden");
+      document.getElementById("loginTab").classList.remove("active");
+      document.getElementById("registerTab").classList.remove("active");
+    }
+
+    // ---- Password visibility toggle ----
+    function togglePassword(inputId) {
+      const passwordInput = document.getElementById(inputId);
+      const icon = passwordInput.nextElementSibling;
+      
+      if (passwordInput.type === "password") {
+        passwordInput.type = "text";
+        icon.classList.remove("fa-eye");
+        icon.classList.add("fa-eye-slash");
+      } else {
+        passwordInput.type = "password";
+        icon.classList.remove("fa-eye-slash");
+        icon.classList.add("fa-eye");
+      }
+    }
+
+    // ---- Notifications ----
+    function showNotification(message, type = "success") {
+      const notification = document.getElementById("notification");
+      notification.textContent = message;
+      notification.className = `notification ${type}`;
+      notification.classList.add("show");
+      setTimeout(() => notification.classList.remove("show"), 3000);
+    }
+
+    // ---- Auth ----
+    function registerUser() {
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("regPass").value;
+      const passConfirm = document.getElementById("regPassConfirm").value;
+
+      if (!name || !email || !pass) return showNotification("Please fill all fields", "error");
+      if (pass.length < 6) return showNotification("Password must be at least 6 characters", "error");
+      if (pass !== passConfirm) return showNotification("Passwords do not match", "error");
+
+      const users = getUsers();
+      if (users.find((u) => u.email === email)) return showNotification("Email already registered!", "error");
+
+      const registrationDate = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+      users.push({ name, email, pass, bookings: [], registrationDate, preferences: { emailNotifications: true, newsletter: true } });
+      saveUsers(users);
+
+      document.getElementById("regName").value = "";
+      document.getElementById("regEmail").value = "";
+      document.getElementById("regPass").value = "";
+      document.getElementById("regPassConfirm").value = "";
+
+      showNotification("Registration successful! Please login.");
+      showLogin();
+    }
+
+    function loginUser() {
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("loginPass").value;
+      const users = getUsers();
+      const user = users.find((u) => u.email === email && u.pass === pass);
+      if (!user) return showNotification("Invalid email or password!", "error");
+
+      localStorage.setItem("activeUser", user.email);
+      document.getElementById("loginEmail").value = "";
+      document.getElementById("loginPass").value = "";
+
+      applyUserToUI(user);
+      showNotification("Login successful!");
+      showSection("placesBox");
+    }
+
+    function resetPassword() {
+      const email = document.getElementById("forgotEmail").value.trim().toLowerCase();
+      const users = getUsers();
+      const user = users.find((u) => u.email === email);
+      
+      if (!user) return showNotification("No account found with this email.", "error");
+      
+      showNotification("Password reset instructions have been sent to your email.");
+      document.getElementById("forgotEmail").value = "";
+      showLogin();
+    }
+
+    function applyUserToUI(user) {
+      document.getElementById("welcomeMsg").innerText = `Welcome, ${user.name}`;
+      document.getElementById("loginBtn").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      document.getElementById("profileName").value = user.name;
+      document.getElementById("profileEmail").value = user.email;
+      document.getElementById("memberSince").innerText = user.registrationDate || "—";
+
+      document.getElementById("emailNotifications").checked = user.preferences?.emailNotifications ?? true;
+      document.getElementById("newsletter").checked = user.preferences?.newsletter ?? true;
+
+      renderUserBookings(user);
+    }
+
+    function logoutUser() {
+      localStorage.removeItem("activeUser");
+      showNotification("You have been logged out.");
+      document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("loginBtn").classList.remove("hidden");
+      document.getElementById("welcomeMsg").innerText = "";
+      showSection("hero");
+    }
+
+    // ---- Places & Search ----
+    function renderPlaces(list) {
+      const container = document.getElementById("placesList");
+      const q = (document.getElementById("searchInput").value || "").toLowerCase();
+      const data = (list || heritagePlaces).filter((p) => p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q));
+      container.innerHTML = "";
+      data.forEach((p, i) => {
+        const div = document.createElement("div");
+        div.className = "place-card";
+        div.style.animationDelay = `${i * 0.07}s`;
+        div.innerHTML = `
+          <div class="place-image"><img src="${p.img}" alt="${p.name}" /></div>
+          <div class="place-content">
+            <h3>${p.name}</h3>
+            <p>${p.desc}</p>
+            <p><small><b>Best Time to Visit:</b> ${p.bestTime}</small></p>
+            <button onclick="selectPlace(${p.id})"><i class="fas fa-ticket-alt"></i> Book Visit</button>
+          </div>`;
+        container.appendChild(div);
+      });
+      if (data.length === 0) container.innerHTML = "<p>No places found.</p>";
+    }
+
+    function filterPlaces() { renderPlaces(heritagePlaces); }
+
+    function selectPlace(id) {
+      if (!isAuthenticated()) {
+        showNotification("Please login to book a visit.", "error");
+        showAuth();
+        return;
+      }
+      const place = heritagePlaces.find((p) => p.id === id);
+      if (!place) return;
+      currentPlace = place;
+      document.getElementById("placeInfo").innerHTML = `<b>${place.name}</b>`;
+      document.getElementById("placeDescription").innerText = place.desc;
+      showSection("bookingBox");
+    }
+
+    // ---- Booking ----
+    let currentPlace = null;
+    function bookVisit() {
+      if (!currentPlace) return showNotification("Please select a place first.", "error");
+      const date = document.getElementById("visitDate").value;
+      const time = document.getElementById("visitTime").value;
+      const fee = parseInt(document.getElementById("fee").value, 10) || 0;
+      const feedback = document.getElementById("userFeedback").value.trim();
+      const photoFile = document.getElementById("userPhoto").files[0] || null;
+
+      if (!date) return showNotification("Please select a date", "error");
+
+      const email = getActiveEmail();
+      const users = getUsers();
+      const user = users.find((u) => u.email === email);
+      if (!user) return showNotification("Please login again.", "error");
+
+      const finalize = (photoData) => {
+        user.bookings.push({
+          place: currentPlace.name,
+          date,
+          time,
+          fee,
+          feedback,
+          photo: photoData || null,
+          bookingDate: new Date().toLocaleString("en-US", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })
+        });
+        saveUsers(users);
+        renderUserBookings(user);
+        document.getElementById("bookingResult").innerHTML = `
+          <div class="booking-card">
+            <h4>✅ Booking Confirmed!</h4>
+            <p><b>Place:</b> ${currentPlace.name}</p>
+            <p><b>Date:</b> ${date} at ${time}</p>
+            <p><b>Entry Fee:</b> Rs. ${fee}</p>
+            <p>Thank you for your booking. A confirmation has been recorded in your profile.</p>
+          </div>`;
+        document.getElementById("visitDate").value = "";
+        document.getElementById("userFeedback").value = "";
+        document.getElementById("userPhoto").value = "";
+        showNotification("Booking confirmed successfully!");
+      };
+
+      if (photoFile) {
+        const reader = new FileReader();
+        reader.onload = (e) => finalize(e.target.result);
+        reader.readAsDataURL(photoFile);
+      } else {
+        finalize(null);
+      }
+    }
+
+    function renderUserBookings(user) {
+      const div = document.getElementById("userBookings");
+      if (!div) return;
+      div.innerHTML = "";
+      if (!user.bookings || user.bookings.length === 0) {
+        div.innerHTML = "<p>You don't have any bookings yet.</p>";
+        return;
+      }
+      user.bookings.slice().reverse().forEach((b) => {
+        div.innerHTML += `
+          <div class='booking-card'>
+            <h4>${b.place} <small>(${b.date} at ${b.time})</small></h4>
+            <p><b>Booked on:</b> ${b.bookingDate}</p>
+            <p><b>Entry Fee:</b> Rs. ${b.fee}</p>
+            ${b.feedback ? `<p><b>Your Feedback:</b> ${b.feedback}</p>` : ""}
+            ${b.photo ? `<img src='${b.photo}' class='booking-image' alt='Uploaded photo'>` : ""}
+          </div>`;
+      });
+    }
+
+    // ---- Profile ----
+    function saveProfile() {
+      if (!isAuthenticated()) return showNotification("Please login.", "error");
+      const email = getActiveEmail();
+      const users = getUsers();
+      const user = users.find((u) => u.email === email);
+      if (!user) return showNotification("User not found.", "error");
+
+      const newName = document.getElementById("profileName").value.trim();
+      const newPass = document.getElementById("profilePass").value;
+      if (newName) user.name = newName;
+      if (newPass && newPass.length >= 6) user.pass = newPass;
+      if (newPass && newPass.length > 0 && newPass.length < 6) return showNotification("Password must be at least 6 characters", "error");
+
+      saveUsers(users);
+      applyUserToUI(user);
+      showNotification("Profile updated successfully!");
+      document.getElementById("profilePass").value = "";
+    }
+
+    function savePreferences() {
+      if (!isAuthenticated()) return showNotification("Please login.", "error");
+      const email = getActiveEmail();
+      const users = getUsers();
+      const user = users.find((u) => u.email === email);
+      if (!user) return showNotification("User not found.", "error");
+      user.preferences = {
+        emailNotifications: document.getElementById("emailNotifications").checked,
+        newsletter: document.getElementById("newsletter").checked
+      };
+      saveUsers(users);
+      showNotification("Preferences saved successfully!");
+    }
+
+    window.onload = initApp;
+  </script>
+</body>
+</html>
